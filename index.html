@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChiboukCord | P2P Voice & Screen</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>ChiboukCord 🎙️</h1>
+            <div class="controls">
+                <button id="toggle-mic" class="btn active">Désactiver Micro</button>
+                <button id="share-screen" class="btn">Partager l'écran</button>
+            </div>
+        </header>
+
+        <div class="room-info">
+            <p id="status">Connexion au réseau P2P...</p>
+            <div id="invite-container" style="display: none;">
+                <p>Envoie ce lien à tes amis pour qu'ils rejoignent :</p>
+                <input type="text" id="invite-link" readonly>
+                <button id="copy-btn" class="btn small">Copier</button>
+            </div>
+        </div>
+
+        <div id="video-grid" class="video-grid">
+            </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
