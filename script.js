@@ -125,31 +125,58 @@ toggleMicBtn.addEventListener('click', () => {
 shareScreenBtn.addEventListener('click', async () => {
     try {
         if (!myScreenStream) {
+            // 1. Demander la meilleure qualité brute possible au navigateur
             myScreenStream = await navigator.mediaDevices.getDisplayMedia({
-                video: { cursor: "always" },
-                audio: true // Capture l'audio du PC si l'utilisateur coche la case
+                video: { 
+                    cursor: "always",
+                    displaySurface: "monitor",
+                    width: { ideal: 1920, max: 3840 }, // Demande du 1080p, jusqu'à la 4K
+                    height: { ideal: 1080, max: 2160 },
+                    frameRate: { ideal: 60, max: 60 }  // Fixe à 60 FPS
+                },
+                audio: {
+                    // Désactive les filtres pour avoir le son pur du PC (idéal pour les jeux/vidéos)
+                    autoGainControl: false,
+                    echoCancellation: false,
+                    noiseSuppression: false
+                }
             });
 
-            // Remplacer la piste vidéo dans toutes les connexions actives
             const videoTrack = myScreenStream.getVideoTracks()[0];
+
+            // 2. Astuce de pro : Prioriser la netteté ("detail")
+            // Si la connexion baisse, le flux baissera ses FPS au lieu de pixeliser l'image.
+            if ('contentHint' in videoTrack) {
+                videoTrack.contentHint = 'detail'; 
+            }
             
             for (let peerId in peers) {
-                const sender = peers[peerId].peerConnection.getSenders().find(s => s.track.kind === 'video' || s.track.kind === 'audio');
-                if (sender) {
-                    peers[peerId].peerConnection.addTrack(videoTrack, myScreenStream);
+                // Ajouter la piste vidéo à la connexion P2P
+                const sender = peers[peerId].peerConnection.addTrack(videoTrack, myScreenStream);
+                
+                // 3. Booster la bande passante allouée à la vidéo (Le secret pour une image clean)
+                // Par défaut, WebRTC limite autour de 2.5 Mbps. On force la limite à 8 Mbps.
+                const rtpSender = peers[peerId].peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+                if (rtpSender) {
+                    const params = rtpSender.getParameters();
+                    if (!params.encodings) {
+                        params.encodings = [{}];
+                    }
+                    params.encodings[0].maxBitrate = 8000000; // 8 Mbps en upload par personne
+                    rtpSender.setParameters(params).catch(e => console.error("Impossible de forcer le bitrate", e));
                 }
             }
 
             // Afficher son propre écran en local
             const localVideo = document.createElement('video');
-            localVideo.muted = true; // Ne pas s'entendre soi-même
+            localVideo.muted = true;
             localVideo.id = "local-screen";
             addVideoStream(localVideo, myScreenStream);
             
             shareScreenBtn.innerText = "Arrêter le partage";
             shareScreenBtn.classList.add('muted');
 
-            // Si l'utilisateur arrête le partage via l'interface du navigateur
+            // Arrêt via le bouton "Arrêter le partage" natif de Chrome/Firefox
             videoTrack.onended = stopScreenShare;
         } else {
             stopScreenShare();
